@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>学习日志</title>
+<style>
+  :root {
+    --bg: #f6f4ef; --card: #ffffff; --ink: #24211c; --muted: #77716a;
+    --line: #e3ded4; --accent: #2f6f5e; --accent-soft: #e4efe9; --warn: #a2442f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.6 "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 24px;
+    display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 24px; }
+  @media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 16px; font-size: 13px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
+  label { display: block; font-weight: 600; margin: 14px 0 6px; font-size: 14px; }
+  label small { font-weight: 400; color: var(--muted); }
+  input[type=text], textarea { width: 100%; border: 1px solid var(--line); border-radius: 8px;
+    padding: 9px 11px; font: inherit; color: inherit; background: #fff; }
+  input[type=text]:focus, textarea:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  textarea { resize: vertical; }
+  #journey { min-height: 200px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { border: 1px solid var(--line); background: #fff; border-radius: 999px;
+    padding: 5px 14px; cursor: pointer; font: inherit; font-size: 14px; color: inherit; }
+  .chip[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  details.guide { margin-top: 16px; border-top: 1px dashed var(--line); padding-top: 8px; }
+  details.guide summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+  @media (max-width: 600px) { .grid2 { grid-template-columns: 1fr; } }
+  .actions { display: flex; align-items: center; gap: 14px; margin-top: 18px; }
+  button.save { background: var(--accent); color: #fff; border: 0; border-radius: 8px;
+    padding: 10px 26px; font: inherit; font-weight: 600; cursor: pointer; }
+  button.save:disabled { opacity: .6; cursor: default; }
+  .hint { color: var(--muted); font-size: 13px; }
+  #status { font-size: 14px; }
+  #status.err { color: var(--warn); }
+  .history { max-height: calc(100vh - 48px); overflow: auto; position: sticky; top: 24px; }
+  .history h2 { font-size: 16px; margin: 0 0 10px; }
+  .day { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
+  .day h3 { font-size: 15px; margin: 4px 0 6px; color: var(--accent); }
+  .day h4 { font-size: 14px; margin: 14px 0 4px; }
+  .day p { margin: 4px 0; white-space: pre-wrap; }
+  .empty { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <main class="card">
+    <h1>学习日志</h1>
+    <p class="sub">想到什么写什么。卡住或想通的时候当场记，别等事后回忆。</p>
+
+    <label>这一笔是</label>
+    <div class="chips" id="kind">
+      <button type="button" class="chip" aria-pressed="false">卡住了</button>
+      <button type="button" class="chip" aria-pressed="false">想通了</button>
+      <button type="button" class="chip" aria-pressed="false">感受</button>
+      <button type="button" class="chip" aria-pressed="false">疑问</button>
+      <button type="button" class="chip" aria-pressed="false">对教法的意见</button>
+    </div>
+
+    <div class="grid2">
+      <div>
+        <label for="lesson">正在学 <small>（可空）</small></label>
+        <input type="text" id="lesson" placeholder="例如：第 2 课">
+      </div>
+      <div>
+        <label for="mood">状态 <small>（可空）</small></label>
+        <input type="text" id="mood" placeholder="例如：有点烦 / 很兴奋 / 累了">
+      </div>
+    </div>
+
+    <label for="journey">心路历程</label>
+    <textarea id="journey" placeholder="此刻在想什么、感觉怎么样、哪里别扭……不用整理。"></textarea>
+
+    <details class="guide" id="guide">
+      <summary>卡住或想通时，顺手答这四个问题（填不出就空着）</summary>
+      <label for="stuck">卡在哪？</label>
+      <textarea id="stuck" rows="2"></textarea>
+      <label for="reading">当时在读什么？<small>讲义哪段、哪个文件或函数</small></label>
+      <textarea id="reading" rows="2"></textarea>
+      <label for="unlock">后来是什么让我懂了？</label>
+      <textarea id="unlock" rows="2"></textarea>
+      <label for="evidence">凭什么认为自己懂了？<small>能讲出来？能预测？能改？</small></label>
+      <textarea id="evidence" rows="2"></textarea>
+    </details>
+
+    <div class="actions">
+      <button class="save" id="save">保存</button>
+      <span class="hint">Ctrl+Enter 也能保存。没保存的内容会暂存在浏览器里。</span>
+    </div>
+    <p id="status" role="status"></p>
+  </main>
+
+  <aside class="card history">
+    <h2>以前的记录</h2>
+    <div id="entries"><p class="empty">加载中…</p></div>
+  </aside>
+</div>
+
+<script>
+const FIELDS = ["lesson", "mood", "journey", "stuck", "reading", "unlock", "evidence"];
+const DRAFT_KEY = "learn-with-claude-draft";
+const $ = id => document.getElementById(id);
+const chips = [...document.querySelectorAll("#kind .chip")];
+
+chips.forEach(chip => chip.addEventListener("click", () => {
+  const on = chip.getAttribute("aria-pressed") !== "true";
+  chips.forEach(c => c.setAttribute("aria-pressed", "false"));
+  chip.setAttribute("aria-pressed", String(on));
+  if (on && (chip.textContent === "卡住了" || chip.textContent === "想通了")) $("guide").open = true;
+  saveDraft();
+}));
+
+function currentKind() {
+  const c = chips.find(c => c.getAttribute("aria-pressed") === "true");
+  return c ? c.textContent : "";
+}
+
+function collect() {
+  const data = { kind: currentKind() };
+  FIELDS.forEach(f => data[f] = $(f).value);
+  return data;
+}
+
+function saveDraft() { localStorage.setItem(DRAFT_KEY, JSON.stringify(collect())); }
+
+function loadDraft() {
+  try {
+    const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || "{}");
+    FIELDS.forEach(f => { if (d[f]) $(f).value = d[f]; });
+    chips.forEach(c => c.setAttribute("aria-pressed", String(c.textContent === d.kind)));
+    if (d.stuck || d.reading || d.unlock || d.evidence) $("guide").open = true;
+  } catch (e) {}
+}
+
+FIELDS.forEach(f => $(f).addEventListener("input", saveDraft));
+
+function setStatus(text, isErr) {
+  $("status").textContent = text;
+  $("status").className = isErr ? "err" : "";
+}
+
+async function save() {
+  const btn = $("save");
+  btn.disabled = true;
+  try {
+    const res = await fetch("/api/entry", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(collect()),
+    });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error || "保存失败");
+    FIELDS.forEach(f => { if (f !== "lesson") $(f).value = ""; });
+    chips.forEach(c => c.setAttribute("aria-pressed", "false"));
+    $("guide").open = false;
+    saveDraft();
+    setStatus("已保存到 journal/" + body.saved + "（" + new Date().toLocaleTimeString() + "）");
+    loadEntries();
+    $("journey").focus();
+  } catch (e) {
+    setStatus(e.message === "Failed to fetch" ? "连不上日志服务：黑色命令行窗口是不是关了？内容已暂存，重新打开后还在。" : e.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+$("save").addEventListener("click", save);
+document.addEventListener("keydown", e => {
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); save(); }
+});
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function renderMarkdown(text) {
+  const blocks = text.split(/\n{2,}/);
+  return blocks.map(b => {
+    const t = escapeHtml(b.trim());
+    if (!t) return "";
+    if (t.startsWith("# ")) return "<h3>" + t.slice(2) + "</h3>";
+    if (t.startsWith("## ")) return "<h4>" + t.slice(3) + "</h4>";
+    return "<p>" + t.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>") + "</p>";
+  }).join("");
+}
+
+async function loadEntries() {
+  try {
+    const files = await (await fetch("/api/entries")).json();
+    $("entries").innerHTML = files.length
+      ? files.map(f => '<section class="day">' + renderMarkdown(f.text) + "</section>").join("")
+      : '<p class="empty">还没有记录。写下第一笔吧。</p>';
+  } catch (e) {
+    $("entries").innerHTML = '<p class="empty">读取记录失败。</p>';
+  }
+}
+
+loadDraft();
+loadEntries();
+$("journey").focus();
+</script>
+</body>
+</html>
